@@ -1,0 +1,27 @@
+name: despertador
+on:
+  schedule:
+    - cron: "*/10 * * * *"   # cada 10 minutos: mantiene despierto el servidor gratis
+    - cron: "0 12 1 * *"     # una vez por mes: actividad para que GitHub no apague la tarea
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Despertar el servidor
+        env:
+          URL_SERVIDOR: ${{ secrets.URL_SERVIDOR }}   # secreto: GitHub lo oculta en los registros públicos
+        run: curl -fsS -o /dev/null --retry 3 --retry-delay 20 --max-time 90 "$URL_SERVIDOR/ping"
+  mantener-activo:
+    if: github.event.schedule == '0 12 1 * *'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "despertador"
+          git config user.email "despertador@users.noreply.github.com"
+          git commit --allow-empty -m "Mantener activa la tarea programada"
+          git push
